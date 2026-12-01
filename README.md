@@ -61,6 +61,10 @@
 
 - [Element_ListGraph](#Element_ListGraph) · [Frame Calculator](#frame-calculator) · [ImageSize Div](#imagesize-div) · [Element_Prompt_Presets](#Element_Prompt_Presets) · [Element_random_value_remap](#Element_random_value_remap) · [random_chars](#random_chars) · [text_line_break](#text_line_break)
 
+**🔊 音频**
+
+- [Audio FPS convert](#audio-fps-convert)
+
 ---
 ## bug修复与优化
 
@@ -382,6 +386,21 @@ mask 描边：内外描边宽度和模糊度单独控制，支持非描边区域
 将输入的文本按字符数量换行，支持标点符号避首尾，标点挤压、悬挂。最终效果取决于输出载体。
 
 <img width="1693" height="981" alt="image" src="https://github.com/user-attachments/assets/62b3f66a-6cec-4d10-904a-5a33a102ba92" />
+
+---
+
+<a id="audio-fps-convert"></a>
+## Audio FPS convert
+
+<sub>v1.9.1 新增</sub>
+
+把音频按视频帧率比例整体变速，解决视频被固定帧率重新处理后音画不同步的问题。例如 25fps 的 47 秒视频超分成 24fps，帧数不变、时长变成 49 秒，音频需要同步拉长。
+
+<img width="1739" height="783" alt="image" src="https://github.com/user-attachments/assets/f88ded39-a75b-4fbe-8d4a-f0ceb89c80fd" />  
+
+- `source_fps`：音频当前帧率，接原视频加载节点的帧率；
+- `fps`：目标帧率；
+- `keep_pitch`：Keep pitch = 变速不改变音高（相位声码器）；Tape = 磁带式变速，音高随比例升降，无重采样伪影。
 
 ---
 

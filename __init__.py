@@ -19,6 +19,7 @@ from .nodes.Element_HueHue import ElementHueHue
 from .nodes.Element_HueBright import ElementHueBright
 from .nodes.Load_image_Preview import LoadImageWithPreview
 from .nodes.Smart_merge_images import SmartMergeImages
+from .nodes.audio_fps_convert import AudioFPSConvert
 
 WEB_DIRECTORY = "js"
 
@@ -41,6 +42,7 @@ NODE_CLASS_MAPPINGS = {
     "ElementHueBright": ElementHueBright,
     "LoadImageWithPreview": LoadImageWithPreview,
     "SmartMergeImages": SmartMergeImages,
+    "AudioFPSConvert_Element": AudioFPSConvert,
 
 }
 
@@ -63,6 +65,7 @@ NODE_DISPLAY_NAME_MAPPINGS = {
     "ElementHueBright": "Element HueBright",
     "LoadImageWithPreview": "LoadImage_Preview",
     "SmartMergeImages": "Smart merge images",
+    "AudioFPSConvert_Element": "Audio FPS convert",
 
 }
 

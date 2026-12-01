@@ -1,5 +1,5 @@
 import { app } from "../../scripts/app.js";
-import { $el } from "../../scripts/ui.js";
+const { $el } = window.comfyAPI.ui;
 import { api } from "../../scripts/api.js";
 import { eeMarkForward } from "./ee_canvas_utils.js";
 import { isNodes2_0, eeRunIsolatedPromptCore, eeAddWindowListener } from "./ee_node_utils.js";

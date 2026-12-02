@@ -87,4 +87,5 @@ def scan_sorted_images(folder_path, sort_method="newest_first"):
         files.sort(key=_SORT_KEYS[sort_method], reverse=True)
     else:
         files.sort(key=_SORT_KEYS.get(sort_method, _SORT_KEYS["newest_first"]))
-    return files
+    # Windows 下 glob 不区分大小写，*.png 与 *.PNG 会命中同一文件，需保序去重
+    return list(dict.fromkeys(files))

@@ -48,6 +48,10 @@ app.registerExtension({
                 .ee-grid-item:hover { border-color: #555; }
                 .ee-grid-item.selected { border-color: #007acc; }
                 .ee-grid-item img { width: 100%; height: 100%; object-fit: contain; }
+                .ee-grid-item.folder { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; padding: 4px; box-sizing: border-box; background: #262626; }
+                .ee-grid-item.folder:hover { border-color: #666; }
+                .ee-folder-icon { font-size: 30px; line-height: 1; }
+                .ee-folder-name { color: #ddd; font-size: 11px; text-align: center; word-break: break-all; max-height: 2.6em; overflow: hidden; }
                 
                 .ee-editor-wrap { display: none; flex-direction: column; flex: 1; position: relative; }
                 
@@ -311,6 +315,21 @@ app.registerExtension({
         const isAbsPath = (p) => /^[a-zA-Z]:[\\/]/.test(p) || p.startsWith("\\\\") || p.startsWith("/");
         const splitPath = (p) => { const i = Math.max(p.lastIndexOf("/"), p.lastIndexOf("\\")); return i === -1 ? ["", p] : [p.slice(0, i), p.slice(i + 1)]; };
         const joinPath = (dir, name) => { const sep = dir.includes("\\") ? "\\" : "/"; return dir.endsWith("/") || dir.endsWith("\\") ? dir + name : dir + sep + name; };
+        const normPath = (p) => (p || "").replace(/[\\/]+$/, "");
+        // 子目录中选图按相对 folder_path 的路径存储，与 selected_image 显示一致
+        const relFromRoot = (dir) => {
+            const root = normPath(pathWidget ? pathWidget.value : "");
+            const d = normPath(dir);
+            return d.length > root.length ? d.slice(root.length).replace(/^[\\/]+/, "") : "";
+        };
+        const sepOfRoot = () => ((pathWidget ? pathWidget.value : "").includes("\\") ? "\\" : "/");
+        const storageNameFor = (filename) => {
+            if (browseSource !== "fpath") return filename;
+            const sep = sepOfRoot();
+            const relParts = relFromRoot(currentPath).split(/[\\/]+/).filter(Boolean);
+            // 统一加前导分隔符，下游可直接 folder_path + selected_image 拼完整路径
+            return sep + relParts.concat(filename).join(sep);
+        };
         const ensureInputDir = async () => {
             if (inputDir) return inputDir;
             try { const res = await api.fetchApi("/element_easy/paths"); const d = await res.json(); if (d && d.input) inputDir = d.input; } catch (e) {}
@@ -399,7 +418,7 @@ app.registerExtension({
                 },
                 onclick: () => {
                     if (editorView.style.display !== "none") {
-                        showGrid();
+                        showGrid(false);
                     } else {
                         returnToEditor();
                     }
@@ -989,20 +1008,52 @@ app.registerExtension({
 
 
         const loadImages = async (restoreScroll = 0) => {
-            currentPath = (browseSource === "input" && inputDir) ? inputDir : pathWidget.value;
             gridView.innerHTML = "<div style='color:white; padding:10px;'>loading...</div>";
             try {
-                const res = await api.fetchApi("/element_easy/images", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ folder_path: currentPath, sort_method: sortWidget?.value || "newest_first" }) });
-                const images = await res.json();
-                renderGrid(Object.keys(images));
+                const res = await api.fetchApi("/element_easy/images", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ folder_path: currentPath, sort_method: sortWidget?.value || "newest_first", include_dirs: browseSource === "fpath" }) });
+                const data = await res.json();
+                const images = Array.isArray(data) ? data : (data.images || []);
+                const folders = (data && Array.isArray(data.folders)) ? data.folders : [];
+                renderGrid(folders, images);
                 if (restoreScroll > 0) requestAnimationFrame(() => { gridView.scrollTop = restoreScroll; });
             } catch (err) {
                 gridView.innerHTML = "<div style='color:red;'>Loading failed, please check the directory</div>";
             }
         };
 
-        const renderGrid = (filenames) => {
+        const navigateTo = (dir) => {
+            if (!dir || normPath(dir) === normPath(currentPath)) return;
+            if (currentPath) localStorage.setItem('ee_scroll_' + node.id + '_' + currentPath, gridView.scrollTop.toString());
+            currentPath = dir;
+            const savedScroll = localStorage.getItem('ee_scroll_' + node.id + '_' + dir);
+            loadImages(savedScroll ? parseInt(savedScroll, 10) : 0);
+        };
+
+        const renderGrid = (folders, filenames) => {
             gridView.innerHTML = "";
+            const rootPath = pathWidget ? pathWidget.value : "";
+            const insideRoot = browseSource === "fpath" && normPath(currentPath) !== normPath(rootPath);
+            if (insideRoot) {
+                const parent = splitPath(currentPath)[0];
+                if (parent) {
+                    gridView.appendChild($el("div.ee-grid-item.folder", {
+                        title: " 返回上级目录\n Parent folder",
+                        onclick: () => navigateTo(parent)
+                    }, [
+                        $el("div.ee-folder-icon", { textContent: "⬆️" }),
+                        $el("div.ee-folder-name", { textContent: ".." })
+                    ]));
+                }
+            }
+            folders.forEach(name => {
+                gridView.appendChild($el("div.ee-grid-item.folder", {
+                    title: name,
+                    onclick: () => navigateTo(joinPath(currentPath, name))
+                }, [
+                    $el("div.ee-folder-icon", { textContent: "📁" }),
+                    $el("div.ee-folder-name", { textContent: name })
+                ]));
+            });
             filenames.forEach(filename => {
                 const item = $el("div.ee-grid-item", {
                     onclick: () => {
@@ -1019,7 +1070,7 @@ app.registerExtension({
                     if (browseSource === "input" && inputDir) {
                         matched = selVal === joinPath(inputDir, filename);
                     } else {
-                        matched = selVal === filename || (pathWidget && selVal === joinPath(pathWidget.value, filename));
+                        matched = selVal === filename || selVal === storageNameFor(filename) || (pathWidget && selVal === joinPath(pathWidget.value, filename));
                     }
                 }
                 if (matched) item.classList.add("selected");
@@ -1028,8 +1079,8 @@ app.registerExtension({
         };
 
 
-        const showGrid = () => {
-            currentPath = (browseSource === "input" && inputDir) ? inputDir : (pathWidget ? pathWidget.value : currentPath);
+        const showGrid = (resetRoot = true) => {
+            if (resetRoot) currentPath = (browseSource === "input" && inputDir) ? inputDir : (pathWidget ? pathWidget.value : currentPath);
             gridView.style.display = "grid";
             editorView.style.display = "none";
             runBtn.style.display = "none";
@@ -1087,8 +1138,24 @@ app.registerExtension({
                 viewFolder = parts[0];
                 viewName = parts[1];
                 storageValue = filename;
+                const rootCmp = normPath(pathWidget ? pathWidget.value : "").replace(/\\/g, "/").toLowerCase();
+                const dirCmp = normPath(parts[0]).replace(/\\/g, "/").toLowerCase();
+                if (browseSource === "fpath" && dirCmp && (dirCmp === rootCmp || dirCmp.startsWith(rootCmp + "/"))) {
+                    currentPath = parts[0];
+                }
             } else if (browseSource === "input" && inputDir) {
                 storageValue = joinPath(inputDir, filename);
+            } else {
+                const relParts = splitPath(filename.replace(/^[\\/]+/, ""));
+                if (relParts[0]) {
+                    const folder = joinPath(pathWidget ? pathWidget.value : "", relParts[0]);
+                    viewFolder = folder;
+                    viewName = relParts[1];
+                    storageValue = filename;
+                    if (browseSource === "fpath") currentPath = folder;
+                } else if (browseSource === "fpath") {
+                    storageValue = storageNameFor(filename);
+                }
             }
         
             // 用逻辑文件名与存储编码双比较：storageValue 会因 input/fpath 浏览

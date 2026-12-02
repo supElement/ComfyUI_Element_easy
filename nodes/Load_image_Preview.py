@@ -216,8 +216,6 @@ class LoadImageWithPreview:
             original_image_tensor = torch.from_numpy(np.array(orig_img.convert("RGB")).astype(np.float32) / 255.0)[None,]
             filename = sel_name
             if not rel_prefixed and os.path.isabs(sel_name):
-                # 绝对路径（Input 浏览/旧工作流）尽量转成相对 folder_path 的相对路径
-                # 绝对路径（Input 浏览/旧工作流）尽量转成相对 folder_path 的相对路径
                 try:
                     rel_name = os.path.relpath(image_path, folder_path)
                     if rel_name != ".." and not rel_name.startswith(".." + os.sep) and not rel_name.startswith("../"):

@@ -168,7 +168,7 @@
 <a id="loadimage_preview"></a>
 ## LoadImage_Preview
 
-<sub>v1.3.5 新增 · v1.6.1 优化 · v1.6.7 修改输出端口</sub>
+<sub>v1.3.5 新增 · v1.6.1 优化 · v1.9.2 支持子文件夹</sub>
 
 浏览指定路径下的图像文件，选中后进入编辑面板进行简单编辑：自由绘制线条、mask、方框、圆，以及裁剪图像。
 
@@ -176,7 +176,7 @@
 - `L-alpha`：载入图像 alpha 通道到画布
 - `Return`：在缩放面板和编辑面板之间切换
 - 编辑模式下支持 `Ctrl+V` 粘贴图像，支持从网页或资源管理器直接拖入
-- ComfyUI 的 input 目录常驻节点中，folder path 指定的目录作为额外增加的目录
+- ComfyUI 的 input 目录常驻节点中，folder path 指定的目录作为额外增加的目录。支持子文件夹。
 
 <img width="1453" height="913" alt="Untitled-1" src="https://github.com/user-attachments/assets/8ea3ad14-90d6-499e-8afe-41b9c84f6792" />
 

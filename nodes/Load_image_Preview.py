@@ -21,18 +21,28 @@ async def get_images(request):
     body = await request.json()
     folder_path = body.get("folder_path", folder_paths.get_output_directory())
     sort_method = body.get("sort_method", "newest_first")
+    include_dirs = bool(body.get("include_dirs", False))
 
     if not os.path.exists(folder_path) or not os.path.isdir(folder_path):
-        return web.json_response({})
+        return web.json_response({"images": [], "folders": []})
 
     files = scan_sorted_images(folder_path, sort_method)
 
-    images = {}
-    for file_path in files:
-        item_name = os.path.basename(file_path)
-        images[item_name] = item_name
+    folders = []
+    if include_dirs:
+        try:
+            folders = [
+                name for name in os.listdir(folder_path)
+                if os.path.isdir(os.path.join(folder_path, name))
+            ]
+            folders.sort(key=str.lower)
+        except OSError:
+            folders = []
 
-    return web.json_response(images)
+    return web.json_response({
+        "images": [os.path.basename(file_path) for file_path in files],
+        "folders": folders,
+    })
 
 
 @PromptServer.instance.routes.get("/element_easy/view")
@@ -169,12 +179,16 @@ class LoadImageWithPreview:
                 selected_image = os.path.basename(files[0])
 
             sel_name = selected_image.strip()
-            if os.path.isabs(sel_name) and os.path.exists(sel_name):
+            # 单个前导 \ 或 / 表示相对 folder_path 的路径（UI 存储格式）。
+            # 不能用 isabs 判断：Windows 上 "\x" 也是绝对路径。
+            rel_prefixed = sel_name[:1] in ("\\", "/") and not sel_name.startswith("\\\\")
+            if not rel_prefixed and os.path.isabs(sel_name) and os.path.exists(sel_name):
                 image_path = sel_name
             else:
-                image_path = os.path.join(folder_path, sel_name)
+                rel_name = sel_name.lstrip("\\/")
+                image_path = os.path.join(folder_path, rel_name)
                 if not os.path.exists(image_path):
-                    alt_path = os.path.join(folder_paths.get_input_directory(), sel_name)
+                    alt_path = os.path.join(folder_paths.get_input_directory(), rel_name)
                     if os.path.exists(alt_path):
                         image_path = alt_path
 
@@ -200,7 +214,18 @@ class LoadImageWithPreview:
             base_img = node_helpers.pillow(Image.open, image_path)
             orig_img = node_helpers.pillow(ImageOps.exif_transpose, base_img)
             original_image_tensor = torch.from_numpy(np.array(orig_img.convert("RGB")).astype(np.float32) / 255.0)[None,]
-            filename = os.path.basename(selected_image)
+            filename = sel_name
+            if not rel_prefixed and os.path.isabs(sel_name):
+                # 绝对路径（Input 浏览/旧工作流）尽量转成相对 folder_path 的相对路径
+                # 绝对路径（Input 浏览/旧工作流）尽量转成相对 folder_path 的相对路径
+                try:
+                    rel_name = os.path.relpath(image_path, folder_path)
+                    if rel_name != ".." and not rel_name.startswith(".." + os.sep) and not rel_name.startswith("../"):
+                        filename = rel_name
+                    else:
+                        filename = os.path.basename(image_path)
+                except ValueError:
+                    filename = os.path.basename(image_path)
 
             for i in ImageSequence.Iterator(base_img):
                 i = node_helpers.pillow(ImageOps.exif_transpose, i)

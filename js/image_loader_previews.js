@@ -31,7 +31,7 @@ app.registerExtension({
             textContent: `
                 .ee-container { display: flex; flex-direction: column; width: 100%; height: 100%; min-height: 100px; overflow: hidden; background: #1e1e1e; font-family: sans-serif; user-select: none; -webkit-user-select: none;}
                 .ee-header { display: flex; padding: 4px; background: #282828; gap: 4px; align-items: center; }
-                .ee-btn { background: #444; color: white; border: none; padding: 4px 8px; cursor: pointer; border-radius: 3px; font-size: 12px; }
+                .ee-btn { display: inline-flex; align-items: center; justify-content: center; line-height: 1; box-sizing: border-box; padding: 4px 8px; padding-bottom: 2px !important; background: #444; color: white; border: none; cursor: pointer; border-radius: 3px; font-size: 12px; }
                 .ee-btn:hover { background: #555; }
                 .ee-btn.active { background: #007acc; }
                 .ee-btn-lmask:active { background: #007acc !important; }  
@@ -133,7 +133,7 @@ app.registerExtension({
                 .ee-slider-container input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: 14px; height: 14px; background: #007acc; border-radius: 50%; margin-top: -5px; cursor: pointer; }
                 .ee-slider-container input[type="range"]::-moz-range-track { height: 4px; background: #555; border-radius: 2px; }
                 .ee-slider-container input[type="range"]::-moz-range-thumb { width: 14px; height: 14px; background: #007acc; border-radius: 50%; border: none; cursor: pointer; }
-                                .ee-src-btn { background:#444; color:#fff; border:none; height:28px; line-height:28px; padding:0 8px; cursor:pointer; border-radius:3px; font-size:12px; font-weight:bold; flex-shrink:0; }
+                .ee-src-btn { display:inline-flex; align-items:center; justify-content:center; line-height:1; box-sizing:border-box; padding:0 8px 2px 8px; background:#444; color:#fff; border:none; height:28px; cursor:pointer; border-radius:3px; font-size:12px; font-weight:bold; flex-shrink:0; }
                 .ee-src-btn:hover { background:#555; }
                 .ee-src-btn.active { background:#007acc; color:#fff; }
                 .ee-drop-overlay { position:absolute; left:0; top:0; right:0; bottom:0; display:none; align-items:center; justify-content:center; background:rgba(0,122,204,0.25); border:2px dashed #007acc; box-sizing:border-box; color:#fff; font-size:14px; font-weight:bold; z-index:5; pointer-events:none; }
@@ -297,7 +297,7 @@ app.registerExtension({
                 display: "none",   
                 alignItems: "center",
                 justifyContent: "center",
-                lineHeight: "1px",
+                lineHeight: "1",
                 verticalAlign: "middle",
                 color: "#ffffff",
                 backgroundColor: "#007acc",
@@ -365,7 +365,7 @@ app.registerExtension({
         const cropBtn = $el("button.ee-btn.tool-btn", {
             textContent: "⛶ Crop",
             title: " 裁切模式：拖拽画出裁切框；框内拖动=移动；边缘拖动=调整大小\n Crop mode: drag to draw; drag inside = move; drag edges = resize",
-            style: { width: "70px", height: "28px", padding: "0", lineHeight: "1px", verticalAlign: "middle" },
+            style: { width: "70px", height: "28px", padding: "0", lineHeight: "1", verticalAlign: "middle" },
             onclick: () => setCropMode(!cropMode)
         });
 
@@ -412,7 +412,7 @@ app.registerExtension({
                     padding: "0px 4px 0px 0px",
                     width: "70px",
                     height: "28px",
-                    lineHeight: "28px",
+                    lineHeight: "1",
                     verticalAlign: "middle",
                     marginLeft: "auto"
                 },
@@ -523,24 +523,24 @@ app.registerExtension({
         const BTN_HEIGHT = "28px";      
         const SLIDER_WIDTH = "60px";   
         
-        const brushBtn = $el("button.ee-btn.tool-btn.active", { textContent: "🖌️ Brush", title: " 画笔(shift键画直线) \n Paintbrush (Shift key to draw straight lines)", style: { width: BTN_WIDTH, height: BTN_HEIGHT, padding: "4", lineHeight: "1px", verticalAlign: "middle" }, onclick: (e) => setTool('brush', e.target) });
-        const eraserBtn = $el("button.ee-btn.tool-btn", { textContent: "🧹 Eraser", title: " 橡皮擦(shift键画直线) \n Eraser (use the shift key to draw a straight line)", style: { width: BTN_WIDTH, height: BTN_HEIGHT, padding: "0", lineHeight: "1px", verticalAlign: "middle" }, onclick: (e) => setTool('eraser', e.target) });
-        const boxBtn = $el("button.ee-btn.tool-btn", { textContent: "🔳 Box", title: " 盒子/方框 (shift键画正方形) \n Box/Rectangle (use Shift key to draw a square)", style: { width: BTN_WIDTH, height: BTN_HEIGHT, padding: "0", lineHeight: "1px", verticalAlign: "middle" }, onclick: (e) => setTool('rect', e.target) });
-        const circleBtn = $el("button.ee-btn.tool-btn", { textContent: "⭕ Circle", title: " 圆/椭圆 (shift键画正圆) \n Circle/Ellipse (use Shift key to draw a perfect circle)", style: { width: BTN_WIDTH, height: BTN_HEIGHT, padding: "0", lineHeight: "1px", verticalAlign: "middle" }, onclick: (e) => setTool('circle', e.target) });
+        const brushBtn = $el("button.ee-btn.tool-btn.active", { textContent: "🖌️ Brush", title: " 画笔(shift键画直线) \n Paintbrush (Shift key to draw straight lines)", style: { width: BTN_WIDTH, height: BTN_HEIGHT, padding: "0", lineHeight: "1", verticalAlign: "middle" }, onclick: (e) => setTool('brush', e.target) });
+        const eraserBtn = $el("button.ee-btn.tool-btn", { textContent: "🧹 Eraser", title: " 橡皮擦(shift键画直线) \n Eraser (use the shift key to draw a straight line)", style: { width: BTN_WIDTH, height: BTN_HEIGHT, padding: "0", lineHeight: "1", verticalAlign: "middle" }, onclick: (e) => setTool('eraser', e.target) });
+        const boxBtn = $el("button.ee-btn.tool-btn", { textContent: "🔳 Box", title: " 盒子/方框 (shift键画正方形) \n Box/Rectangle (use Shift key to draw a square)", style: { width: BTN_WIDTH, height: BTN_HEIGHT, padding: "0", lineHeight: "1", verticalAlign: "middle" }, onclick: (e) => setTool('rect', e.target) });
+        const circleBtn = $el("button.ee-btn.tool-btn", { textContent: "⭕ Circle", title: " 圆/椭圆 (shift键画正圆) \n Circle/Ellipse (use Shift key to draw a perfect circle)", style: { width: BTN_WIDTH, height: BTN_HEIGHT, padding: "0", lineHeight: "1", verticalAlign: "middle" }, onclick: (e) => setTool('circle', e.target) });
         const toolBtnMap = { brush: brushBtn, eraser: eraserBtn, rect: boxBtn, circle: circleBtn };
                 
                 // ====== Mask/La/Undo/Clear ======
         const targetToggleBtn = $el("button.ee-btn", {
             textContent: "Mask",
             title: " 切换绘制目标 Mask(遮罩)/Image(图像)\n Toggle draw target between Mask and Image",
-            style: { width: "56px", height: BTN_HEIGHT, padding: "0", lineHeight: "1px", verticalAlign: "middle" },
+            style: { width: "56px", height: BTN_HEIGHT, padding: "0", lineHeight: "1", verticalAlign: "middle" },
             onclick: (e) => toggleDrawTarget(e.currentTarget)
         });
         const lmaskBtn = $el("button.ee-btn", {
             id: "ee-btn-lmask",
             textContent: "La",
             title: " 将图像Alpha通道作为遮罩载入\n Load image alpha channel as mask",
-            style: { width: "28px", height: BTN_HEIGHT, padding: "0", lineHeight: "1px", verticalAlign: "middle", fontSize: "11px" },
+            style: { width: "28px", height: BTN_HEIGHT, padding: "0", lineHeight: "1", verticalAlign: "middle", fontSize: "11px" },
             onclick: () => {
                 if (!imgEl || !imgEl.src || imgEl.src === transparentPixel) return;
                 loadAlphaAsMask(imgEl.src, (alphaCanvas) => {
@@ -553,13 +553,13 @@ app.registerExtension({
         const undoBtn = $el("button.ee-btn", {
             textContent: "↩️",
             title: " 撤销上一步绘制\n Undo last stroke",
-            style: { width: "28px", height: BTN_HEIGHT, padding: "0", lineHeight: "1px", verticalAlign: "middle" },
+            style: { width: "28px", height: BTN_HEIGHT, padding: "0", lineHeight: "1", verticalAlign: "middle" },
             onclick: () => undo()
         });
         const clearBtn = $el("button.ee-btn", {
             textContent: "🗑️",
             title: " 清除全部遮罩与图形\n Clear all mask & shapes",
-            style: { width: "28px", height: BTN_HEIGHT, padding: "0", lineHeight: "1px", verticalAlign: "middle" },
+            style: { width: "28px", height: BTN_HEIGHT, padding: "0", lineHeight: "1", verticalAlign: "middle" },
             onclick: () => clearAll()
         });
 

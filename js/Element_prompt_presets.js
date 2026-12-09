@@ -5,6 +5,7 @@ import { hideWidgetAndSlot } from "./ee_node_utils.js";
 
 const NODE_KEY = "Element_prompt_presets";
 const API_ROOT = "/element_prompt_presets";
+const liveNodes = new Set();
 const FALLBACK_PRESET = "default";
 const FALLBACK_PROMPT = "new prompt";
 const STYLE_ID = "eepp-style";
@@ -1134,8 +1135,14 @@ function setup(node) {
         refreshAfterConfigure() {
             return refreshState(presetWidget.value, promptWidget.value, true);
         },
+        // 节点定义刷新会把 entry 候选重置成节点定义里的并集，需要重新收窄
+        refreshAfterDefsReload() {
+            primeEntryList();
+            return refreshState(presetWidget.value, promptWidget.value, false);
+        },
     };
     node.__eepp = controller;
+    liveNodes.add(node);
 
     setTimeout(primeEntryList, 0);
 
@@ -1153,7 +1160,6 @@ app.registerExtension({
     name: "Element_easy.PromptPresets",
     async beforeRegisterNodeDef(nodeType, nodeData) {
         if (nodeData.name !== NODE_KEY) return;
-
         const originalOnNodeCreated = nodeType.prototype.onNodeCreated;
         nodeType.prototype.onNodeCreated = function () {
             const result = originalOnNodeCreated ? originalOnNodeCreated.apply(this, arguments) : undefined;
@@ -1179,5 +1185,17 @@ app.registerExtension({
             }
             return result;
         };
+    },
+
+    refreshComboInNodes() {
+        const pending = [];
+        for (const node of liveNodes) {
+            if (!node.graph) {
+                liveNodes.delete(node);
+                continue;
+            }
+            pending.push(node.__eepp?.refreshAfterDefsReload?.().catch(() => {}));
+        }
+        return Promise.all(pending);
     },
 });

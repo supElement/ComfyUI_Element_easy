@@ -11,6 +11,7 @@ Presets, including their tags marks, are stored in `ComfyUI/user/element_easy/pr
 | presets | Category (e.g. fantasy / portrait / narrative) |
 | entry | Entry under the selected category; tagged entries show a solid dot `⬤` after the name (display only, never included in the output) |
 | single_line | When on, output **one line** per text; when off, output the whole text. With a selection made up entirely of natural language entries, prompt_text outputs the **complete entry** drawn by seed instead |
+| pool_lines | Only takes effect when `single_line` is on; default on. On: all lines of the selected entries under the same category are pooled and only one line is drawn (every line equally likely). Off: the original behaviour — each selected entry draws its own line and they are joined by `link` |
 | seed | Seed used to pick the line |
 | prompt_text | The prompt text box, showing the selected entry; editable |
 | link | Separator used to merge selected entries into one text, default `, ` |
@@ -59,30 +60,32 @@ Click the checklist button in the toolbar:
 | prompt_list | List: with no selection, `[current entry text]`; with a selection, the text of every selected entry |
 
 - Order follows the category / entry order shown in the dialog;
-- With `single_line` on, each selected entry is reduced to one line first; each entry's line is derived from a hash of `seed + category + entry`, so lines are **independent** (see section 5);
+- With `single_line` on, prompt_list still reduces each selected entry to its own line (derived from a hash of `seed + category + entry`, so lines are **independent**); prompt_text depends on `pool_lines`: when on, lines are pooled per category and one line is output per category; when off, the original behaviour applies — each selected entry draws its own line and they are joined by `link` (see section 5);
 - When `prompt_list` is connected to a normal text node, ComfyUI runs it once per item; nodes that accept lists receive the whole list;
 - Selected entries that no longer exist are skipped; if none remain, the node falls back to the current entry.
 
 ## 5. single_line and seed
 
-With `single_line` on, one line is picked from the current entry (and from each selected entry) separately:
+With `single_line` on, lines are picked as follows:
 
 1. Lines are split by newline and **blank lines are skipped** (empty paragraphs never produce empty output);
-2. Line index = `seed % line count`, so even a huge seed maps to a valid line instead of always hitting the last one.
+2. The seed always maps to a valid line, no matter how large it is.
 
-With a multi-selection, every entry uses its own derived seed instead of sharing one:
+**prompt_text** picks lines according to the `pool_lines` switch:
 
-- Derived seed = `hash(seed, category, entry)`, so line choices are unrelated across entries and do not jump in sync when the seed changes;
-- With N entries of n₁ … n_N lines each, about `n₁ × n₂ × … × n_N` combinations are possible (sharing one seed allows at most their least common multiple).
+- `pool_lines = on` (default): lines are pooled per category (preset). When several entries are selected under the same category, all of their non-blank lines are pooled into one list and **only one line** is drawn; every line in the pool has the same chance (an entry with more lines gets proportionally more chance). With several categories selected, each category draws one line and the results are joined by `link`. For multi-selection the line index comes from `hash(seed, category)`, so changing the seed jumps uniformly across the whole pool and every line in the pool is reachable; with a single entry in the category, `hash(seed, category, entry)` is still used;
+- `pool_lines = off` (original behaviour): each selected entry draws one line with derived seed `hash(seed, category, entry)`, and all lines are joined by `link`; line choices are unrelated across entries;
 
-When every selected entry is natural language (no tags), prompt_text is no longer merged: entry index = `seed % selected entry count` (in dialog order), and that entry's **complete text** is output without line picking; prompt_list still follows the per-entry one-line rule above. As soon as one tags entry is in the selection, prompt_text goes back to per-entry line picking + `link` merge.
+**prompt_list** is unchanged: each selected entry draws its own line with derived seed `hash(seed, category, entry)`, so line choices are unrelated across entries.
+
+When every selected entry is natural language (no tags), prompt_text does not pick a line: entry index = `seed % selected entry count` (in dialog order), and that entry's **complete text** is output; prompt_list still follows the per-entry one-line rule above. As soon as one tags entry is in the selection, prompt_text pools lines per category, draws one line per category and joins them with `link`.
 
 | Control mode | Behaviour |
 |---|---|
-| fixed | Same seed, same set of lines every time |
-| increment | Seed +1 after each run; entries change lines independently, walking combinations near-randomly |
-| decrement | Seed −1 after each run; entries change lines independently |
-| random | A new random seed before each run, uniformly random combination |
+| fixed | Same seed, same line every time |
+| increment | Seed +1 after each run; a new line is drawn uniformly from the pool |
+| decrement | Seed −1 after each run; a new line is drawn uniformly from the pool |
+| random | A new random seed before each run, uniformly random line |
 
 ## 6. Importing files
 

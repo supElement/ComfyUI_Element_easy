@@ -371,11 +371,30 @@ def _parse_table(raw, filename, fallback):
     return db
 
 
+def _text_lines(text):
+    return [line.strip() for line in str(text or "").splitlines() if line.strip()]
+
+
 def _single_line(text, seed):
-    lines = [line.strip() for line in str(text or "").splitlines() if line.strip()]
+    lines = _text_lines(text)
     if not lines:
         return ""
     return lines[int(seed) % len(lines)]
+
+
+def _pooled_single_line(entries, seed, preset):
+    """同一 presets 下的多个选中条目：把所有行并成一个池，按 seed 等概率抽一行。"""
+    if len(entries) == 1:
+        prompt, value = entries[0]
+        return _single_line(value, _entry_seed(seed, preset, prompt))
+    lines = []
+    for _prompt, value in entries:
+        lines.extend(_text_lines(value))
+    if not lines:
+        return ""
+    key = f"{seed}|{preset}".encode("utf-8")
+    pick = int.from_bytes(hashlib.blake2b(key, digest_size=8).digest(), "big")
+    return lines[pick % len(lines)]
 
 
 def _selected_pairs(selection):
@@ -478,20 +497,32 @@ class ElementPromptPresets:
         default_prompt = first_prompts[0] if first_prompts else prompt_names[0]
         return {
             "required": {
-                "presets": (presets, {"default": presets[0]}),
-                "entry": (prompt_names, {"default": default_prompt}),
-                "single_line": ("BOOLEAN", {"default": False}),
+                "presets": (presets, {"default": presets[0], "tooltip": "Category | 分类"}),
+                "entry": (prompt_names, {"default": default_prompt, "tooltip": "Entry | 词条"}),
+                "single_line": ("BOOLEAN", {
+                    "default": False,
+                    "tooltip": "Output one line only | 只输出一行",
+                }),
+                "pool_lines": ("BOOLEAN", {
+                    "default": True,
+                    "tooltip": "Pool lines of selected entries in one category | 同分类所选词条合并行池",
+                }),
                 "seed": ("INT", {
                     "default": 0,
                     "min": 0,
                     "max": 0xFFFFFFFFFFFFFFFF,
                     "control_after_generate": True,
+                    "tooltip": "Seed for picking lines | 抽行种子",
                 }),
-                "prompt_text": ("STRING", {"multiline": True, "default": ""}),
+                "prompt_text": ("STRING", {
+                    "multiline": True,
+                    "default": "",
+                    "tooltip": "Prompt text | 提示词文本",
+                }),
             },
             "optional": {
-                "link": ("STRING", {"default": ", "}),
-                "selection": ("STRING", {"default": "[]"}),
+                "link": ("STRING", {"default": ", ", "tooltip": "Separator for merged entries | 合并分隔符"}),
+                "selection": ("STRING", {"default": "[]", "tooltip": "Multi-selection state (hidden) | 多选状态（隐藏）"}),
             },
         }
 
@@ -509,7 +540,7 @@ class ElementPromptPresets:
             stamp = 0
         return f"{stamp}|{kwargs.get('selection', '')}"
 
-    def get_prompt(self, presets="", entry="", single_line=False, seed=0,
+    def get_prompt(self, presets="", entry="", single_line=False, pool_lines=True, seed=0,
                    prompt_text="", link=", ", selection="[]"):
         texts = []
         pairs = _selected_pairs(selection)
@@ -534,6 +565,18 @@ class ElementPromptPresets:
             # 全选自然语言时合并没有意义：prompt_text 改为按 seed 抽一条完整条目
             if single_line and picked and not any(item[3] for item in picked):
                 return (picked[int(seed) % len(picked)][2], texts)
+
+            if single_line and pool_lines:
+                # 同一 presets 下的多个条目并成一个行池，只抽一行（所有行等概率）；
+                # 不同 presets 之间各抽一行，再按 link 拼接；prompt_list 仍按每个条目各取一行
+                groups = {}
+                for preset, prompt, value, _ in picked:
+                    groups.setdefault(preset, []).append((prompt, value))
+                merged = [
+                    _pooled_single_line(items, seed, preset)
+                    for preset, items in groups.items()
+                ]
+                return ((link or "").join(merged), texts)
 
         if texts:
             return ((link or "").join(texts), texts,)

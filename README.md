@@ -57,6 +57,10 @@
 
 - [Model Merge (Curve)](#element_modelmergecurve)（含 8 个 Extras 节点）
 
+**LoRA 加载**
+
+- [Load Lora (Curve)](#element_loadloracurve)
+
 **🔧 数值与文本小工具**
 
 - [Element_ListGraph](#Element_ListGraph) · [Frame Calculator](#frame-calculator) · [ImageSize Div](#imagesize-div) · [Element_Prompt_Presets](#Element_Prompt_Presets) · [Element_random_value_remap](#Element_random_value_remap) · [random_chars](#random_chars) · [text_line_break](#text_line_break)
@@ -317,6 +321,16 @@ mask 描边：内外描边宽度和模糊度单独控制，支持非描边区域
 
 ---
 
+<a id="element_loadloracurve"></a>
+## Load Lora (Curve)
+
+<sub>v1.9.5 新增 </sub>
+
+详细说明：[中文](subMd/Element_LoadLoraCurve_zh.md) | [English](subMd/Element_LoadLoraCurve_en.md)
+
+加载 LoRA 并用一条深度曲线调整各 block 的权重倍率：y=1.0 为满权重，y=0 为该层不加载 LoRA，每层实际强度 = `strength_model × y`。兼容的模型家族与 Model Merge (Curve) 相同（Krea2、MOSS Image、Qwen Image、MiniMax H3、Auraflow、LTXV、SDXL、WAN 2.1）；非 block 层可接对应的 Extras 节点设置倍率（1.0 = 满权重），未连接时保持满权重。默认平线 1.0 等同于标准 Load LoRA。节点界面与 Model Merge (Curve) 类似。 
+
+---
 <a id="frame-calculator"></a>
 ## Frame Calculator
 

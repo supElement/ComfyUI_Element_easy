@@ -19,6 +19,7 @@ import math
 import re   
 from server import PromptServer 
 from aiohttp import web 
+from ..element_easy.user_paths import get_preset_file 
 
 class Element_SigmaGraph_Curve:
     EPSILON = 1e-6
@@ -325,12 +326,8 @@ NODE_DISPLAY_NAME_MAPPINGS = { "Element_SigmaGraph_Curve": "Sigma Schedule Graph
 # 预设文件存储 API (与前端交互)
 # ==========================================
 
-base_dir = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-presets_dir = os.path.join(base_dir, "presets")
-presets_file = os.path.join(presets_dir, "Sigma_Curve_presets.json")
-
-if not os.path.exists(presets_dir):
-    os.makedirs(presets_dir, exist_ok=True)
+# 预设数据：ComfyUI/user/element_easy/presets/Sigma_Curve_presets.json
+presets_file = get_preset_file("Sigma_Curve_presets.json")
 
 @PromptServer.instance.routes.get("/element_easy/sigma_Curve_presets")
 async def get_sigma_presets(request):

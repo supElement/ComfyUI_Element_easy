@@ -19,6 +19,7 @@ from ..element_easy.merge_common import (
     match_ratio,
     prepare_ratios,
 )
+from ..element_easy.user_paths import get_preset_file
 
 DEFAULT_GRAPH = json.dumps({
     "points": [{"x": 0.0, "y": 1.0}, {"x": 1.0, "y": 1.0}],
@@ -164,12 +165,8 @@ NODE_DISPLAY_NAME_MAPPINGS = {
 # 预设文件存储 API（独立于 Model Merge (Curve) 预设）
 # ==========================================
 
-base_dir = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-presets_dir = os.path.join(base_dir, "presets")
-presets_file = os.path.join(presets_dir, "Load_Lora_Curve_presets.json")
-
-if not os.path.exists(presets_dir):
-    os.makedirs(presets_dir, exist_ok=True)
+# 预设数据：ComfyUI/user/element_easy/presets/Load_Lora_Curve_presets.json
+presets_file = get_preset_file("Load_Lora_Curve_presets.json")
 
 
 @PromptServer.instance.routes.get("/element_easy/load_lora_curve_presets")

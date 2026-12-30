@@ -9,6 +9,7 @@ from aiohttp import web
 from server import PromptServer
 
 from ..element_easy.merge_common import FAMILIES, merge_models, widget_name
+from ..element_easy.user_paths import get_preset_file
 
 DEFAULT_GRAPH = json.dumps({
     "points": [{"x": 0.0, "y": 1.0}, {"x": 1.0, "y": 1.0}],
@@ -97,12 +98,8 @@ for _model_type, _spec in FAMILIES.items():
 # 预设文件存储 API（独立于 ListGraph 预设）
 # ==========================================
 
-base_dir = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-presets_dir = os.path.join(base_dir, "presets")
-presets_file = os.path.join(presets_dir, "Model_Merge_Curve_presets.json")
-
-if not os.path.exists(presets_dir):
-    os.makedirs(presets_dir, exist_ok=True)
+# 预设数据：ComfyUI/user/element_easy/presets/Model_Merge_Curve_presets.json
+presets_file = get_preset_file("Model_Merge_Curve_presets.json")
 
 
 @PromptServer.instance.routes.get("/element_easy/model_merge_curve_presets")

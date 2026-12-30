@@ -1,6 +1,9 @@
 /*
 # Element_ModelMergeCurve 前端 —— 基于 Element_listGraphWidget_Curve 派生。
-# 曲线直接驱动模型合并：y = model1 占比；x = 归一化深度（输入层 → 输出层）。
+# 同时服务两个节点（同一套深度曲线控件）：
+# - Element_ModelMergeCurve（Model Merge (Curve)）：y = model1 占比
+# - Element_LoadLoraCurve（Load Lora (Curve)）：y = 该 block 的 LoRA 权重倍率，
+#   预览按 strength_model × y 显示实际权重
 # 去掉 steps/max_value，重置为平线 1.0；增加 y=0.5 中线参考。
 */
 
@@ -10,9 +13,33 @@ import { eeMarkForward, eeHitCurvePoint } from "./ee_canvas_utils.js";
 import { isNodes2_0, hideWidgetAndSlot } from "./ee_node_utils.js";
 
 
-const NODE_CLASS = "Element_ModelMergeCurve";
+// 预览55 + 槽位行24 + 按钮行22 + 边距，canvas 为 flex 自适应（旧前端固定高度用）
+const NON_WIDGET_HEIGHT_BASE = 122;
+
+const NODE_CONFIGS = {
+    Element_ModelMergeCurve: {
+        isLora: false,
+        presetUrl: "/element_easy/model_merge_curve_presets",
+        logTag: "Element_ModelMergeCurve",
+        midLabel: "0.5 (50/50)",
+        minHeight: 280,
+        // 预览55 + 槽位行24 + 按钮行22 + 边距，canvas 为 flex 自适应（旧前端固定高度用）
+        nonWidgetHeight: NON_WIDGET_HEIGHT_BASE,
+    },
+    Element_LoadLoraCurve: {
+        isLora: true,
+        presetUrl: "/element_easy/load_lora_curve_presets",
+        logTag: "Element_LoadLoraCurve",
+        midLabel: "0.5 (half)",
+        minHeight: 340,
+        // 比 Merge 多 lora_name / strength_model 两行控件（+2×24），但少 model2 一个输入槽（−20），
+        // 净多约一行 28px；旧前端固定高度需扣掉
+        nonWidgetHeight: NON_WIDGET_HEIGHT_BASE + 28,
+    },
+};
 const GRAPH_DATA_NAME = "graph_data";
 const MODEL_TYPE_NAME = "model_type";
+const STRENGTH_NAME = "strength_model";
 const CANVAS_TYPE = "MODEL_MERGE_CURVE_CANVAS";
 const MIN_POINTS = 2;
 const NUM_SLOTS = 8;
@@ -29,7 +56,7 @@ const FAMILY_BLOCKS = {
 const UNDO_LIMIT = 1;
 const MIN_NODE_WIDTH = 240;
 const MIN_NODE_HEIGHT = 280;
-const NON_WIDGET_HEIGHT = 122; // 预览55 + 槽位行24 + 按钮行22 + 边距，canvas 为 flex 自适应
+const NON_WIDGET_HEIGHT = NON_WIDGET_HEIGHT_BASE;
 const MIN_WIDGET_HEIGHT = 100;
 const POINT_RADIUS = 4;
 const POINT_COLOR = "#1E88E5";
@@ -222,6 +249,16 @@ function getModelType(node) {
     return node.widgets?.find((w) => w.name === MODEL_TYPE_NAME)?.value || "Krea2";
 }
 
+function getStrength(node) {
+    const v = Number(node.widgets?.find((w) => w.name === STRENGTH_NAME)?.value);
+    return Number.isFinite(v) ? v : 1.0;
+}
+
+function getConfig(node) {
+    const key = node._eeCurveNodeClass || node.comfyClass || node.type;
+    return NODE_CONFIGS[key] || NODE_CONFIGS.Element_ModelMergeCurve;
+}
+
 function getPreviewSteps(node) {
     const n = FAMILY_BLOCKS[getModelType(node)];
     return Number.isFinite(n) ? n : 20;
@@ -231,19 +268,23 @@ function getPreviewSteps(node) {
 function setup(node) {
     if (node._listSetupDone) return;
     node._listSetupDone = true;
+
+    const cfg = getConfig(node);
+    const minNodeH = cfg.minHeight || MIN_NODE_HEIGHT;
+    const nonWidgetH = cfg.nonWidgetHeight ?? NON_WIDGET_HEIGHT;
     
                        
     const savedSize = node.properties?._ui_size;
     if (savedSize && Array.isArray(savedSize) && savedSize.length === 2) {
         node.size = [
             Math.max(MIN_NODE_WIDTH, Number(savedSize[0]) || MIN_NODE_WIDTH),
-            Math.max(MIN_NODE_HEIGHT, Number(savedSize[1]) || MIN_NODE_HEIGHT)
+            Math.max(minNodeH, Number(savedSize[1]) || minNodeH)
         ];
-    } else if (!node.size || node.size[0] < MIN_NODE_WIDTH || node.size[1] < MIN_NODE_HEIGHT) {
-        node.size = [MIN_NODE_WIDTH, MIN_NODE_HEIGHT];
+    } else if (!node.size || node.size[0] < MIN_NODE_WIDTH || node.size[1] < minNodeH) {
+        node.size = [MIN_NODE_WIDTH, minNodeH];
     }
                        
-    node.minSize = [MIN_NODE_WIDTH, MIN_NODE_HEIGHT]; 
+    node.minSize = [MIN_NODE_WIDTH, minNodeH]; 
     
     if (node.properties === undefined) node.properties = {};
     if (node.properties._curveMode === undefined) {
@@ -255,7 +296,7 @@ function setup(node) {
     hideWidgetAndSlot(node, GRAPH_DATA_NAME);
     
     if (node.size[0] < MIN_NODE_WIDTH) node.size[0] = MIN_NODE_WIDTH;
-    if (node.size[1] < MIN_NODE_HEIGHT) node.size[1] = MIN_NODE_HEIGHT;
+    if (node.size[1] < minNodeH) node.size[1] = minNodeH;
     
     const gw = node.widgets.find((w) => w.name === GRAPH_DATA_NAME);
     if (!gw) return;
@@ -339,7 +380,7 @@ function setup(node) {
     // 鼠标拉高节点后多余高度全部变成节点底部空白。
     let currentWidgetHeight = Math.max(
         MIN_WIDGET_HEIGHT,
-        (node.properties?._ui_size?.[1] ?? node.size?.[1] ?? 0) - NON_WIDGET_HEIGHT
+        (node.properties?._ui_size?.[1] ?? node.size?.[1] ?? 0) - nonWidgetH
     );
 
     const domWidget = node.addDOMWidget(CANVAS_TYPE, "custom", wrap, {
@@ -348,17 +389,27 @@ function setup(node) {
     });
 
     if (domWidget) {
-        if (isNodes2_0()) {
+        // 新版前端：DOMWidgetImpl 自带 computeLayoutSize，按 growable 布局自动占用
+        // 其他控件排完后的剩余高度；不能用固定 computeSize，否则控件较多时底部按钮
+        // 会溢出节点外框（Load Lora (Curve) 比 Model Merge 净多一行控件）。
+        const useGrowable = isNodes2_0()
+            && typeof domWidget.computeLayoutSize === "function"
+            && !domWidget.computeSize;
+        if (useGrowable) {
+            wrap.style.setProperty("--comfy-widget-min-height", `${MIN_WIDGET_HEIGHT}px`);
+        } else if (isNodes2_0()) {
+            // 旧版 Nodes2.0：没有 growable 布局，只能给定固定高度
             domWidget.computeSize = function(width) {
                 return [Math.max(MIN_NODE_WIDTH, Number(width) || MIN_NODE_WIDTH), currentWidgetHeight];
             };
+        }
+        if (isNodes2_0()) {
             try {
                 Object.defineProperty(domWidget, 'min_size', {
                     get: () => [MIN_NODE_WIDTH, MIN_WIDGET_HEIGHT],
                     configurable: true
                 });
             } catch(e) {}
-        } else {
         }
     }
 
@@ -366,10 +417,10 @@ function setup(node) {
     node.computeSize = function(out) {
         let size = origComputeSize
             ? origComputeSize.apply(this, arguments)
-            : [MIN_NODE_WIDTH, MIN_NODE_HEIGHT];
+            : [MIN_NODE_WIDTH, minNodeH];
 
         size[0] = Math.max(MIN_NODE_WIDTH, size[0]);
-        size[1] = Math.max(MIN_NODE_HEIGHT, size[1]);
+        size[1] = Math.max(minNodeH, size[1]);
         return size;
     };
 
@@ -382,8 +433,8 @@ function setup(node) {
             Number(size?.[0] ?? this.size?.[0]) || MIN_NODE_WIDTH
         );
         const h = Math.max(
-            MIN_NODE_HEIGHT,
-            Number(size?.[1] ?? this.size?.[1]) || MIN_NODE_HEIGHT
+            minNodeH,
+            Number(size?.[1] ?? this.size?.[1]) || minNodeH
         );
 
         this.size[0] = w;
@@ -395,7 +446,7 @@ function setup(node) {
 
         // DOM widget 高度跟随节点高度：拉高节点时曲线区域随之变高，
         // 而不是把多余高度堆成节点底部空白
-        currentWidgetHeight = Math.max(MIN_WIDGET_HEIGHT, h - NON_WIDGET_HEIGHT);
+        currentWidgetHeight = Math.max(MIN_WIDGET_HEIGHT, h - nonWidgetH);
         if (!isNodes2_0() && wrap) {
             wrap.style.height = currentWidgetHeight + "px";
         }
@@ -541,13 +592,13 @@ function setup(node) {
                 };
                 b.style.opacity = "0.5"; 
                 try {
-                    await fetch('/element_easy/model_merge_curve_presets', {
+                    await fetch(cfg.presetUrl, {
                         method: 'POST',
                         headers: { 'Content-Type': 'application/json' },
                         body: JSON.stringify(slotsData)
                     });
                 } catch (e) {
-                    console.error("[Element_ModelMergeCurve] Save preset failed", e);
+                    console.error(`[${cfg.logTag}] Save preset failed`, e);
                 }
                 recBtn.click();
             } else if (slotsData[i]) {
@@ -605,7 +656,7 @@ function setup(node) {
 
     async function loadPresetsFromFile() {
         try {
-            const response = await fetch('/element_easy/model_merge_curve_presets');
+            const response = await fetch(cfg.presetUrl);
             if (response.ok) {
                 const data = await response.json();
                 if (Array.isArray(data)) {
@@ -614,7 +665,7 @@ function setup(node) {
                 }
             }
         } catch (e) {
-            console.error("[Element_ModelMergeCurve] Failed to read preset file", e);
+            console.error(`[${cfg.logTag}] Failed to read preset file`, e);
         }
     }
     
@@ -659,6 +710,68 @@ function setup(node) {
         return _coeffCache;
     }
     
+    // 宽度不够时按 1 → 2 → 4 → 5 → 10 … 抽稀层号：够宽全显示，中等宽度显示偶数
+    function pickLayerLabelStep(spacing, maxTextWidth) {
+        const minGap = maxTextWidth + 5;
+        if (spacing <= 0) return 1;
+        if (spacing >= minGap) return 1;
+        for (const s of [2, 4, 5, 10, 20, 25, 50]) {
+            if (spacing * s >= minGap) return s;
+        }
+        return Math.max(1, Math.ceil(minGap / spacing));
+    }
+
+    // 在 y=0.5 中线上标出每个 block 的采样位置刻度与层号（0 起，与 blocks.N 的 N 对应；
+    // Auraflow / SDXL 多段时为曲线采样顺序序号，与 Python 端按段依次分配的顺序一致）
+    function drawLayerMarks(g, w, midY, count) {
+        if (count <= 0 || w <= 0) return;
+        g.save();
+        g.font = "9px monospace";
+        g.textBaseline = "middle";
+        const spacing = count > 1 ? w / (count - 1) : 0;
+
+        // 每个采样点画一根短刻度，未标数字的层也能看出位置
+        g.strokeStyle = "#7a7a7a";
+        g.lineWidth = 1;
+        g.beginPath();
+        for (let i = 0; i < count; i++) {
+            const x = count > 1 ? (i / (count - 1)) * w : 0;
+            const tx = Math.min(Math.max(x, 0.5), w - 0.5);
+            g.moveTo(tx, midY - 2.5);
+            g.lineTo(tx, midY + 2.5);
+        }
+        g.stroke();
+
+        const maxTextW = g.measureText(String(count - 1)).width;
+        const step = pickLayerLabelStep(spacing, maxTextW);
+
+        const drawLabel = (i) => {
+            const text = String(i);
+            const tw = g.measureText(text).width;
+            const x = count > 1 ? (i / (count - 1)) * w : 0;
+            // 首尾数字贴边时向内收，避免被画布裁掉
+            const cx = Math.min(Math.max(x, tw / 2 + 3), w - tw / 2 - 3);
+            g.fillStyle = "#282828";
+            g.fillRect(cx - tw / 2 - 2, midY - 5.5, tw + 4, 11);
+            g.fillStyle = "#b8b8b8";
+            g.textAlign = "center";
+            g.fillText(text, cx, midY + 0.5);
+        };
+
+        let lastDrawn = -1;
+        for (let i = 0; i < count; i += step) {
+            drawLabel(i);
+            lastDrawn = i;
+        }
+        // 末层未被步长选中、且与前一个标签不挤时补上（如偶数序列 + 27）
+        if (lastDrawn !== count - 1 && lastDrawn >= 0 && count > 1) {
+            const xPrev = (lastDrawn / (count - 1)) * w;
+            const gapNeeded = (g.measureText(String(lastDrawn)).width + maxTextW) / 2 + 5;
+            if (w - xPrev >= gapNeeded) drawLabel(count - 1);
+        }
+        g.restore();
+    }
+
     function draw(overridePts) {
         const pts = overridePts || strToPts(gw.value);
         const dpr = window.devicePixelRatio || 1;
@@ -696,10 +809,15 @@ function setup(node) {
         ctx.font = "10px monospace";
         ctx.textAlign = "right";
         ctx.textBaseline = "top";
-        ctx.fillText("0.5 (50/50)", w - 4, midY + 4);
+        // 下移到层号框下方，避免与最右侧层号重叠
+        ctx.fillText(cfg.midLabel, w - 4, midY + 8);
         ctx.textAlign = "left";
         ctx.fillText("0.5", midX + 4, 4);
         ctx.restore();
+
+        const steps = getPreviewSteps(node);
+        // 0.5 中线上的分层刻度与层号（绘制在曲线下方，曲线始终压在数字上面保持连续）
+        drawLayerMarks(ctx, w, midY, steps);
 
         if (pts.length >= 2) {
             ctx.strokeStyle = CURVE_COLOR;
@@ -740,28 +858,43 @@ function setup(node) {
             });
         }
 
-        const steps = getPreviewSteps(node);
         const valueList = isCurveMode
             ? calcSmoothValues(pts, steps)
             : calcLinearValues(pts, steps);
-        preview.value = valueList
-            .map((v) => parseFloat(v.toFixed(5)))
-            .join(", ");
-        preview.title = getModelType(node) === "WAN2_1"
-            ? "WAN 2.1: 预览按 40 blocks；1.3B 运行时按实际 30 blocks 采样"
-            : `${steps} blocks · y = model1 占比`;
+        const isWan = getModelType(node) === "WAN2_1";
+        if (cfg.isLora) {
+            // Load Lora (Curve)：预览实际权重 = strength_model × y
+            const st = getStrength(node);
+            preview.value = valueList
+                .map((v) => parseFloat((v * st).toFixed(5)))
+                .join(", ");
+            const note = isWan
+                ? "WAN 2.1: 预览按 40 blocks；1.3B 运行时按实际 30 blocks 采样"
+                : `${steps} blocks`;
+            preview.title = `${note} · 实际权重 = strength_model(${st}) × y`;
+        } else {
+            preview.value = valueList
+                .map((v) => parseFloat(v.toFixed(5)))
+                .join(", ");
+            preview.title = isWan
+                ? "WAN 2.1: 预览按 40 blocks；1.3B 运行时按实际 30 blocks 采样"
+                : `${steps} blocks · y = model1 占比`;
+        }
     }
     
     node._listDraw = draw;
 
-    // model_type 变更后刷新预览与轴说明；部分前端版本不触发 combo callback。
+    // model_type / strength_model 变更后刷新预览与轴说明；部分前端版本不触发 combo callback。
     let _watchModelType = null;
+    let _watchStrength = null;
     const _origOnDrawBackground = node.onDrawBackground;
     node.onDrawBackground = function () {
         if (_origOnDrawBackground) _origOnDrawBackground.apply(this, arguments);
         const mt = getModelType(this);
-        if (mt !== _watchModelType) {
+        const st = getStrength(this);
+        if (mt !== _watchModelType || (cfg.isLora && st !== _watchStrength)) {
             _watchModelType = mt;
+            _watchStrength = st;
             draw();
         }
     };
@@ -902,7 +1035,7 @@ function setup(node) {
     node.onSerialize = function(o) {
         if (origSerialize) origSerialize.apply(this, arguments);
         this.properties = this.properties || {};
-        this.properties._ui_size = [this.size?.[0] || MIN_NODE_WIDTH, this.size?.[1] || MIN_NODE_HEIGHT];
+        this.properties._ui_size = [this.size?.[0] || MIN_NODE_WIDTH, this.size?.[1] || minNodeH];
         this.properties._curveMode = isCurveMode;
     };
     
@@ -913,16 +1046,16 @@ function setup(node) {
         const savedSize = this.properties?._ui_size || o?.properties?._ui_size;
         if (Array.isArray(savedSize) && savedSize.length === 2) {
             const w = Math.max(MIN_NODE_WIDTH, Number(savedSize[0]) || MIN_NODE_WIDTH);
-            const h = Math.max(MIN_NODE_HEIGHT, Number(savedSize[1]) || MIN_NODE_HEIGHT);
+            const h = Math.max(minNodeH, Number(savedSize[1]) || minNodeH);
             this.size = [w, h];
-            currentWidgetHeight = Math.max(MIN_WIDGET_HEIGHT, h - NON_WIDGET_HEIGHT);
+            currentWidgetHeight = Math.max(MIN_WIDGET_HEIGHT, h - nonWidgetH);
         }
         
         if (this.properties?._curveMode !== undefined) {
             isCurveMode = this.properties._curveMode;
             updateModeButtonVisual();
         }
-        this.minSize = [MIN_NODE_WIDTH, MIN_NODE_HEIGHT];
+        this.minSize = [MIN_NODE_WIDTH, minNodeH];
     };
 
     updateModeButtonVisual();
@@ -931,9 +1064,9 @@ function setup(node) {
 }
 
 app.registerExtension({
-    name: "Element_ModelMergeCurve.widget",
+    name: "Element.ModelCurveWidget",
     beforeRegisterNodeDef(nt, nd) {
-        if (nd.name === NODE_CLASS) {
+        if (NODE_CONFIGS[nd.name]) {
             
             try {
                 if (nd?.input?.required) {
@@ -952,6 +1085,7 @@ app.registerExtension({
             const origConfigure = nt.prototype.onConfigure;
             nt.prototype.onConfigure = function(info) {
                 origConfigure?.apply(this, arguments);
+                this._eeCurveNodeClass = nd.name;
                 setup(this);
             };
 
@@ -960,6 +1094,7 @@ app.registerExtension({
                 origNodeCreated?.apply(this, arguments);
                 
                 if (!this.properties) this.properties = {};
+                this._eeCurveNodeClass = nd.name;
                 
                 setup(this);
             };      
@@ -968,12 +1103,16 @@ app.registerExtension({
     
 });
 
+function _isCurveNode(n) {
+    return !!(NODE_CONFIGS[n.comfyClass] || NODE_CONFIGS[n.type]);
+}
+
 if (app.on) {
-    app.on("nodeAdded", (n) => { if (n.type === NODE_CLASS) setup(n); });
+    app.on("nodeAdded", (n) => { if (_isCurveNode(n)) setup(n); });
 } else {
     setInterval(() => {
         (app.graph?._nodes||[]).forEach((n) => {
-            if (n.type === NODE_CLASS) setup(n);
+            if (_isCurveNode(n)) setup(n);
         });
     }, 100);
 }

@@ -315,6 +315,8 @@ Use a curve to determine the proportion of each block taking model1, mixing mode
 <img width="1164" height="844" alt="image" src="https://github.com/user-attachments/assets/63b95a61-6b40-45b1-8a70-96e2b5f52632" />
 
 ---
+
+<a id="element_loadloracurve"></a>
 ## Load Lora (Curve)
 
 <sub>v1.9.5 added </sub>

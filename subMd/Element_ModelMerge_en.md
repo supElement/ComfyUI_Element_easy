@@ -22,6 +22,7 @@ A depth curve decides how much of model1 each block keeps, blending model2 into 
 - Y axis: share of **model1** at that depth. `1.0` = all model1, `0` = all model2, `0.5` = half and half.
 - Default is a flat 1.0 line, i.e. no merging; pull the whole line to 0.5 for a uniform 50/50 merge.
 - The two dashed lines are references: horizontal y=0.5 and vertical x=0.5.
+- The y=0.5 midline carries a tick for every block sample plus layer numbers (0-based, matching N in model keys `blocks.N`; for multi-segment families such as Auraflow / SDXL they are the sequential sampling order across segments): all numbers appear when the node is wide enough, otherwise they thin out automatically as 1→2→4→5→10… (evens first, then sparser); the last layer is added when it does not crowd the previous number.
 
 **Controls**
 
@@ -42,6 +43,7 @@ Non-block layers have no depth order, so they are not on the curve; the Extras n
 
 - Without `extras` connected, these layers all use 1.0 (model1 only).
 - Each slider is 0–1, same meaning as the curve's y (1.0 = model1 only).
+- The same Extras node can also connect to the extras port of Load Lora (Curve); there 1.0 = full weight.
 - When Extras is connected, `model_type` must be the same family; a mismatch raises an error.
 
 ## 4. Coverage per family
@@ -64,7 +66,7 @@ Non-block layers have no depth order, so they are not on the curve; the Extras n
 
 - Click `REC` to enter save mode (the button turns red), then click a number 1–8 to save the current curve into that slot.
 - Click a number directly to load that slot.
-- Presets are stored in `presets/Model_Merge_Curve_presets.json`; all Model Merge (Curve) nodes share the same 8 slots.
+- Presets are stored in `ComfyUI/user/element_easy/presets/Model_Merge_Curve_presets.json` (a legacy `presets/` file is migrated automatically on first load); all Model Merge (Curve) nodes share the same 8 slots.
 
 ## 6. Notes
 

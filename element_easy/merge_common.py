@@ -139,7 +139,11 @@ def _count_blocks(keys, prefix, max_count):
     return min(count, max_count)
 
 
-def merge_models(model1, model2, model_type, graph_data, extras=None):
+def prepare_ratios(model_type, keys, graph_data, extras=None):
+    """校验模型家族/extras，按 keys 探测实际 block 数并采样曲线。
+
+    返回 prefix -> ratio 映射；Model Merge 与 Load Lora (Curve) 共用。
+    """
     family = FAMILIES.get(model_type)
     if family is None:
         raise ValueError(f"Unknown model_type: {model_type!r}")
@@ -152,8 +156,7 @@ def merge_models(model1, model2, model_type, graph_data, extras=None):
             )
 
     # 运行时探测每个段实际存在的 block 数（WAN 2.1 的 30/40 自动适配）。
-    key_patches = model2.get_key_patches(_DIFFUSION)
-    counts = [_count_blocks(key_patches, prefix, limit)
+    counts = [_count_blocks(keys, prefix, limit)
               for prefix, limit in family["segments"]]
     values = sample_curve(graph_data, sum(counts))
 
@@ -166,16 +169,29 @@ def merge_models(model1, model2, model_type, graph_data, extras=None):
     if extras is not None:
         for prefix, ratio in extras.get("ratios", {}).items():
             ratios[prefix] = float(ratio)
+    return ratios
+
+
+def match_ratio(tail, ratios, default=1.0):
+    """按最长前缀匹配 tail 的 ratio；未命中返回 default。"""
+    ratio = default
+    best = -1
+    for prefix, value in ratios.items():
+        if len(prefix) > best and tail.startswith(prefix):
+            best = len(prefix)
+            ratio = value
+    return ratio
+
+
+def merge_models(model1, model2, model_type, graph_data, extras=None):
+    # 运行时按 model2 的实际 key 探测 block 数。
+    key_patches = model2.get_key_patches(_DIFFUSION)
+    ratios = prepare_ratios(model_type, key_patches.keys(), graph_data, extras)
 
     merged = model1.clone()
     for key in key_patches:
         tail = key[len(_DIFFUSION):]
-        ratio = 1.0
-        best = -1
-        for prefix, value in ratios.items():
-            if len(prefix) > best and tail.startswith(prefix):
-                best = len(prefix)
-                ratio = value
+        ratio = match_ratio(tail, ratios)
         if ratio == 1.0:
             continue
         merged.add_patches({key: key_patches[key]}, 1.0 - ratio, ratio)

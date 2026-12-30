@@ -15,23 +15,23 @@ A ComfyUI extension primarily focused on **visual interface and convenient inter
 Edit videos directly on the node without leaving ComfyUI: automatically detects scene cut points, can also be manually cut, trimmed, and reordered, previewing as you edit, and outputs both visuals and audio directly after editing.
 
 **🗂 Multi Reference Material Panel (Element Multi REF)**
-A material station for video models (MiniMax-H3, LTXV, Wan, etc.) that require "reference images + start/end frames + reference video + audio" input. Each material can be cropped, annotated with brushes, and trimmed by time segments, and can also be saved as presets——combined with a queue, it can run multiple sets of materials and prompts at once without switching images back and forth.
+Material panel for video models (MiniMax-H3, LTXV, Wan, etc.) that require "reference images + start/end frames + reference video + audio" input. Each material can be cropped, annotated with brushes, and trimmed by time segments, and can be saved as presets—paired with a queue, it can run multiple sets of materials and prompts at once without switching images back and forth.
 
-**🎛 Curve Color Grading (HueSat / HueBright / HueHue / ImageCurve)**
-Like adjusting curves in photo editing software, adjust colors with curves drawn directly on images, see the effect immediately by dragging, and the same real-time preview for videos.
+**🎛 Curves Color Adjustment (HueSat / HueBright / HueHue / ImageCurve)**
+Like adjusting colors in photo editing software with curves, the curve is drawn directly on the image, and dragging immediately shows the effect, the same real-time preview for videos.
 
 **📐 Custom Sampling Curves (Element_SigmaGraph)**
-Draw the sigma curve of the sampler by hand, especially convenient when you want fewer steps in the beginning and more details in the end.
+Draw the sigma curve of the sampler by hand, especially convenient when you want fewer steps in the front segment and more details in the back segment.
 
-**🧩 Over 20 Practical Small Nodes**
+**🧩 There are also more than 20 practical small nodes**
 Image smart merge, mask stroke, image edge blur, frame count calculation, etc.
 
 ## Disadvantages to Note
 
-- **Requires some time to get started**: The panel-style nodes have many functions, and the first time you open them, you might wonder "what does this button do," so it's recommended to use them along with the detailed documentation of each node;
-- **Some functions depend on external programs**: Video export with audio requires the system to have ffmpeg installed, and automatic scene detection suggests installing scenedetect; it can still be used without installation, but the corresponding functions will be limited;
+- **Requires some time to get started**: The panel-style nodes have many functions, and the first time you open them, you might have moments of "what does this button do," it is recommended to use the detailed documentation of each node;
+- **Some functions depend on external programs**: Video export with audio requires the system to have ffmpeg installed, automatic scene detection suggests installing scenedetect, you can still use it without installation, but the corresponding functions will be limited;
 - **Compatibility depends on a newer version of ComfyUI** (Multi REF uses a new node API), older versions of ComfyUI may not be installable;
-- **Nodes are numerous but independent**: If you only need one or two functions, this package might be too large for you.
+- **The nodes are numerous but independent**: If you only need one or two functions, this package might be too large for you.
 
 ## 📦 Node Navigation
 
@@ -39,9 +39,9 @@ Image smart merge, mask stroke, image edge blur, frame count calculation, etc.
 
 - [Element Multi REF](#element-multi-ref) (includes auxiliary node Element ref convert)
 - [Element Load and Edit Video](#element-load-and-edit-video) (includes auxiliary nodes Element Video Clip / Element Video Info)
-- [Minimax_H3-LatentUpscaler](#minimax_h3-latentupscaler) (includes Advanced version)
+- [Minimax_H3-LatentUpscaler](#minimax_h3-latentupscaler) (includes Adv version)
 
-**🎛 Curve Color Grading**
+**🎛 Curves Color Adjustment**
 
 - [Element ImageCurve](#element-imagecurve) · [Element HueSat](#element-huesat) · [Element HueBright](#element-huebright) · [Element HueHue](#element-huehue)
 
@@ -57,7 +57,11 @@ Image smart merge, mask stroke, image edge blur, frame count calculation, etc.
 
 - [Model Merge (Curve)](#element_modelmergecurve) (includes 8 Extras nodes)
 
-**🔧 Numerical and Text Tools**
+**LoRA Loading**
+
+- [Load Lora (Curve)](#element_loadloracurve)
+
+**🔧 Number and Text Tools**
 
 - [Element_ListGraph](#Element_ListGraph) · [Frame Calculator](#frame-calculator) · [ImageSize Div](#imagesize-div) · [Element_Prompt_Presets](#Element_Prompt_Presets) · [Element_random_value_remap](#Element_random_value_remap) · [random_chars](#random_chars) · [text_line_break](#text_line_break)
 
@@ -68,26 +72,26 @@ Image smart merge, mask stroke, image edge blur, frame count calculation, etc.
 ---
 ## Bug Fixes and Optimizations
 
-- Now, when the mouse pointer is over a visual interaction node, the ComfyUI canvas can be dragged and scaled normally, except for the thumbnail preview interface of the loadimage_preview node and the timeline window of the Element Load and Edit Video node when selected.
+- Now, when the mouse pointer is on a visual interaction node, the ComfyUI canvas can be dragged and scaled normally, except for the thumbnail preview interface of the loadimage_preview node and the timeline window of the Element Load and Edit Video node when selected.
 
 ---
 <a id="element-multi-ref"></a>
 ## Element Multi REF
 
-<sub>v1.5.7 New · v1.6.1 Optimized · v1.6.9 Enhanced </sub>
+<sub>v1.5.7 New Addition · v1.6.1 Optimization · v1.6.9 Enhancement </sub>
 
 Detailed instructions: [Chinese](subMd/Element_multi_ref_zh.md) | [English](subMd/Element_multi_ref_en.md)</sub>
 
-A material and prompt management solution designed for video/image models like MiniMax-H3, LTXV, Wan, Klein, Qwen, etc., that require multiple reference inputs:
+A material and prompt management solution designed for video/image models like MiniMax-H3, LTXV, Wan, Klein, Qwen, etc., that require multi-path reference input:
 
 - 21 typed slots: reference images ×9, reference videos ×3, as well as start/end frames, various audio, and Prompt cards;
-- Each card has an independent simple image editor (crop, brush annotation) and audio/video timeline editor (quantized alignment by rules like 17n+5, 8n+1, etc.);
-- The bottom bar on the left side of the panel has 4 area switch icons (reference images, start/end frames, audio/video, Prompt), which can freely combine the panel to meet different needs, and can even be used as a prompt preset node;
-- Supports the storage, call, load, and export of multiple presets, as well as categorizing all references and prompts;
-- `run_preset_NUM` parameter corresponds to the index in the preset list, and when receiving input that changes with the prompt queue, combined with sampling inference nodes, it can achieve continuous generation or editing of multiple images/videos;
-⚠️ Note: If a preset is loaded, `run_preset_NUM` parameter will automatically become the preset's index, and if you modify the reference area's content without saving/renaming the preset, the output result will be the one before the modification, which is normal behavior; if you don't want to save presets and want to output the modified content of the current interface, you can now click once `reset` button (set `run_preset_NUM` parameter to 0).
-- If reference materials used in presets are deleted, you can now use the relink button to specify a directory to reconnect (the directory must contain files with the same names).
-- The auxiliary node **Element ref convert** is used for reference data format conversion.
+- Each card has an independent simple image editor (crop, brush annotation) and audio/video timeline editor (quantized alignment according to rules like 17n+5, 8n+1, etc.);
+- The bottom bar of the panel has 4 area switch icons (reference images, start/end frames, audio/video, Prompt), which can be freely combined to meet different needs, and can even be used as a prompt preset node;
+- Supports the storage, call, load, and export of multiple presets, as well as the categorization of all references and prompts;
+- `run_preset_NUM` parameter corresponds to the index in the preset list, receives input that changes with the prompt queue when paired with sampling inference nodes, to achieve continuous generation or editing of multiple images/videos;
+⚠️ Note: If a preset is loaded, `run_preset_NUM` parameter will automatically become the preset's index, at this time, if you modify the reference area content, but do not save/keep the preset, the output result will be the one before the modification, this is normal behavior; if you do not want to save the preset and want to output the modified content of the current interface, you can now click once `reset` button (set `run_preset_NUM` parameter to 0).
+- If reference materials used in presets are deleted, you can now use the relink button to specify a directory to reconnect (the directory must contain files with the same name).
+- The auxiliary node **Element ref convert** is used for the format conversion of reference data.
 
 <img width="1691" height="874" alt="650757311-e8c32036-3a21-4864-93eb-228ffce3c82b" src="https://github.com/user-attachments/assets/85383cea-931e-4da6-a46b-4d373c95ef49" />
 
@@ -95,14 +99,10 @@ A material and prompt management solution designed for video/image models like M
 
 A script may have dozens or even hundreds of shots. Each shot's prompt, reference image, reference video, start/end frames, are all saved as presets.
 
-Combined with sampling nodes, run all segments with one click. Want to change? Change it, satisfied? Save the preset——no need to load workflows back and forth, or manually switch materials and prompts in individual nodes.
+Paired with sampling nodes, run all segments with one click. Want to change? Change it, satisfied? Save the preset—no need to load workflows back and forth, or manually switch materials and prompts in individual nodes.
 
-- Before: Change a shot → Switch image → Change prompt → Run → Change the next → Repeat dozens of times. If reference images or audio/videos need micro-adjustments, you have to open PS or editing software.
-- Now: All presets are arranged → Run with one click → Not satisfied? Change the preset → Run again. Micro-adjustments of reference images or audio/videos are completed directly on the node, without switching software.
-
----
-
-<a id="element-load-and-edit-video"></a>
+- Before: Change a shot → Switch image → Change prompt → Run → Change the next one → Repeat dozens of times. If reference images or audio/video need micro-adjustments, you have to open PS or editing software.
+- Now: All presets are arranged → Run with one click → Not satisfied? Change the preset → Run again. Micro-adjustments of reference images or audio/video are completed directly on the node, no need to switch software.
 ## Element Load and Edit Video
 
 <sub>v1.5.4 New Addition · v1.6.2 Optimized</sub>
@@ -114,7 +114,7 @@ A visual single-track video clipper node:
 - PySceneDetect automatically detects scene cut points, or manually split, trim, and rearrange clips on an interactive timeline;
 - Synchronize preview of video and audio;
 - Directly output clip frame sequences with corresponding audio, supporting exporting audio-enabled mp4 (requires ffmpeg).
-- Shortcuts: Spacebar = Play/Pause All Clips; Mouse Wheel = Zoom Timeline; Shift+Mouse Wheel = Pan Timeline View; Segment Selection: Ctrl+Click = Add Selection, Shift+Click = Range Select; Trim Clips: Hold Alt/Ctrl While Dragging = Linked Trim; Delete/Backspace = Delete Selected Segments.
+- Shortcuts: Spacebar = Play/Pause All Clips; Mouse Wheel = Zoom Timeline; Shift+Mouse Wheel = Pan Timeline View; Segment Selection: Ctrl+Click = Add Selection, Shift+Click = Range Selection; Trim Clips: Hold Alt/Ctrl While Dragging = Linked Trim; Delete/Backspace = Delete Selected Segments.
 
 ⚠️ The node must be in selection mode to operate icons, buttons, or shortcuts on the node interface.
 
@@ -190,7 +190,7 @@ Detailed Description: [Chinese](subMd/SmartMergeImages_zh.md) | [English](subMd/
 
 🎬 Core Scenario: Eliminate distortion and color differences caused by block-wise scaling of images after passing through a generative model
 
-When splitting an image into multiple blocks, or after re-sampling/editing/upscaling a part of the image with a generative model and then reassembling it, there are often color differences and distortions at the seams, and the direct assembly effect may be poor.
+When splitting an image into multiple blocks, or when re-sampling/editing/upscaling a part of the image with a generative model and then reassembling it, there are often color differences and distortions at the seams, and the direct assembly effect may be poor.
 This node uses common features of two images for intelligent alignment, smoothly reassembling the block-wise upscaled results back into the original image.
 
 Download [model files](https://huggingface.co/cglearned/Smart_merge_images/tree/main), default to automatic download.
@@ -218,9 +218,9 @@ The mask at the input port will perform an ADD operation with the mask generated
 <a id="mask_noise_element"></a>
 ## mask_noise_element
 
-<sub>v0.0.8 added (Image Noise Using Mask)</sub>
+<sub>v0.0.8 new (Image Noise Using Mask)</sub>
 
-Easily add random noise to the mask areas of an image.
+Easily add random noise in the mask area of an image.
 
 <img width="1724" height="878" alt="屏幕截图 2026-01-17 134457" src="https://github.com/user-attachments/assets/17b9af6d-e8d2-4c35-9e13-6822e6bfa266" />
 
@@ -229,9 +229,9 @@ Easily add random noise to the mask areas of an image.
 <a id="mask_stroke"></a>
 ## mask_stroke
 
-<sub>v0.0.7 added</sub>
+<sub>v0.0.7 new</sub>
 
-mask stroke: individual control of inner and outer stroke widths and blur, supports adding overall weight to non-stroke areas (ensuring the output mask has no areas with weight 0).
+mask stroke: stroke width and blur are controlled separately, support adding overall weight to non-stroke areas (making the output mask have no area with weight 0).
 
 <img width="1295" height="731" alt="mask_stroke" src="https://github.com/user-attachments/assets/56b86fb6-758a-4d6c-8fa1-997b6bc9ee9d" />
 
@@ -240,19 +240,19 @@ mask stroke: individual control of inner and outer stroke widths and blur, suppo
 <a id="image_pad_blur"></a>
 ## image_pad_blur
 
-<sub>v0.0.8 added · v1.6.0 refactored · v1.6.1 optimized</sub>
+<sub>v0.0.8 new · v1.6.0 refactored · v1.6.1 optimized</sub>
 
-🎬 Core scenario: Enlarging images for image editing models, visual dragging, almost meets any enlargement requirement
+🎬 Core scenario: Expand images for image editing models, visual drag-and-drop, almost meets any expansion requirement
 
-When enlarging images with image editing models (klein, QwenImage2.1, Qwen-Edit, Flux-Fill, sdxl, etc.), old nodes require entering a stack of parameters, repeatedly running tests, and some enlargement requirements cannot be met.
-This node turns enlargement into direct operations on the canvas: dragging, scaling, aligning, what you see is what you get, while also outputting the corresponding mask.
+When expanding images with image editing models (klein, QwenImage2.1, Qwen-Edit, Flux-Fill, sdxl, etc.), old nodes require entering a stack of parameters, repeatedly running tests, and some expansion requirements cannot be met.
+This node turns expansion into direct operations on the canvas: drag-and-drop, scale, align, what you see is what you get, while also outputting the corresponding mask.
 
-- No need to guess parameters for enlargement: directly drag the original image position on the canvas, scale proportionally, and use the 3x3 grid buttons for one-click alignment (center, corners, edges)
-- No edge artifacts: the edges of the original image can be individually specified for feathering, allowing the original image and the extended area to transition smoothly
+- No need to guess parameters for expansion: directly drag the original image position in the canvas, scale proportionally, one-click align with the 3x3 grid button (center, corners, edges)
+- No edge artifacts: the edges of the original image can be specified separately for feathering, allowing the original image and the expanded area to transition smoothly
 - Controllable content: background color is customizable, pad mode supports constant / reflect / edge / stretch
-- Automatic valid dimensions: retains target_width / target_height, adds div parameter to assist alignment to valid resolutions
-- Direct mask output: automatically generates a mask after enlargement, marking which part is the original and which part is newly added, convenient for subsequent editing models to locally redraw
-
+- Automatic legal size: retains target_width / target_height, adds div parameter to assist alignment to legal resolution
+- Direct mask output: automatically generates a mask after expansion, marking which part is the original and which part is newly added, convenient for subsequent editing model local redraw
+  
 Detailed explanation: [Chinese](subMd/image_pad_blur_zh.md) | [English](subMd/image_pad_blur_en.md)</sub>
 
 <img width="1510" height="855" alt="image" src="https://github.com/user-attachments/assets/e436ca37-d37e-4947-8b13-7a00c9721e7a" />
@@ -262,11 +262,11 @@ Detailed explanation: [Chinese](subMd/image_pad_blur_zh.md) | [English](subMd/im
 <a id="element_sigmagraph"></a>
 ## Element_SigmaGraph
 
-<sub>v1.2.4 added · v1.5.3 added P button · v1.6.1 optimized</sub>
+<sub>v1.2.4 new · v1.5.3 added P button · v1.6.1 optimized</sub>
 
-Directly draw custom sigma curves on the node: click to add points, right-click to delete points.
+Draw custom sigma curves directly on the node: click to add points, right-click to delete points.
 
-**P button**: Rearranges the x coordinates of control points — when the number of points is less than steps+1, the first n-1 points' x values are rearranged to 0, 1/steps, ..., (n-2)/steps, y values remain unchanged, and the last point is kept as is; when the number of points is at least steps+1, the first steps+1 points are evenly distributed. Simply put: **without changing the step size of the front part, add sampling steps to the latter part (increase details)**.
+**P button**: Rearrange the x coordinates of control points — when the number of points is less than steps+1, the first n-1 points' x are rearranged to 0, 1/steps, ..., (n-2)/steps, y remains unchanged, and the last point is kept as is; when the number of points is at least steps+1, take the first steps+1 points evenly distributed. Simply put: **Without changing the step size of the front steps, add sampling steps to the latter part (increase details)**.
 
 <img width="1176" height="794" alt="Element_SigmaGraph" src="https://github.com/user-attachments/assets/a8741609-cbe7-4ec8-a88d-5cae79b031a8" />
 
@@ -275,7 +275,7 @@ Directly draw custom sigma curves on the node: click to add points, right-click 
 <a id="chessboard"></a>
 ## chessboard
 
-<sub>v0.0.9 added (ChessboardPattern)</sub>
+<sub>v0.0.9 new (ChessboardPattern)</sub>
 
 Create a black and white checkerboard image.
 
@@ -286,9 +286,9 @@ Create a black and white checkerboard image.
 <a id="empty_image_rgb"></a>
 ## empty_image_rgb
 
-<sub>v0.0.6 added · v1.6.1 optimized</sub>
+<sub>v0.0.6 new · v1.6.1 optimized</sub>
 
-Create a monochrome image, color selected from the color wheel, brightness slider controls brightness; the eyedropper can pick color from any position on the screen, if the browser is not Chrome / Edge 96+, the eyedropper may be unusable, can switch to the color palette button's eyedropper instead.
+Create a monochrome image, color is selected from the color wheel, brightness slider controls brightness; the eyedropper can pick color from any position on the screen, if the browser is not Chrome / Edge 96+, the eyedropper may be unusable, can switch to the color palette button next to it.
 
 <img width="1329" height="904" alt="image" src="https://github.com/user-attachments/assets/9dd2957b-e261-40ce-8041-87a83df33880" />
 
@@ -297,31 +297,39 @@ Create a monochrome image, color selected from the color wheel, brightness slide
 <a id="Element_ListGraph"></a>
 ## Element_ListGraph
 
-<sub>v1.6.6 added </sub>
+<sub>v1.6.6 new </sub>
 
-Similar to Element_SigmaGraph, the y values of points on the curve are no longer limited to decreasing with x values, output as float and string lists, with the number of elements in the list being the same as steps, not steps + 1. Can be connected to [ComfyUI-Element_TileUpscale](https://github.com/supElement/ComfyUI-Element_TileUpscale)'s reference_strength parameter, to control the image reference strength for each step sampling.
+Similar to Element_SigmaGraph, the y value of points on the curve is no longer limited to decreasing with x value, output as float and string lists, the number of elements in the list is the same as steps, not steps + 1. Can be connected to [ComfyUI-Element_TileUpscale](https://github.com/supElement/ComfyUI-Element_TileUpscale) reference_strength parameter, to control the image reference strength for each step sampling.
 
 ---
 
 <a id="element_modelmergecurve"></a>
 ## Model Merge (Curve)
 
-<sub>v1.8.8 added </sub>
+<sub>v1.8.8 new </sub>
 
 Detailed explanation: [Chinese](subMd/Element_ModelMerge_zh.md) | [English](subMd/Element_ModelMerge_en.md)
 
-Use a curve to determine the proportion of each block taking model1, mixing model2 in by depth. A general node switches `model_type` between Krea2, MOSS Image, Qwen Image, MiniMax H3, Auraflow, LTXV, SDXL, WAN 2.1; non-block layers are provided with corresponding 8 Extras nodes for proportions, with full 1.0 when not connected. A curve y=1 means only taking model1, y=0 means only taking model2, with y=0.5 and x=0.5 reference lines on the canvas.
+Use a curve to determine the proportion of each block taking model1, mixing model2 in by depth. A general node switches `model_type` between Krea2, MOSS Image, Qwen Image, MiniMax H3, Auraflow, LTXV, SDXL, WAN 2.1; non-block layers are provided with corresponding 8 Extras nodes for proportions, all 1.0 when not connected. Curve y=1 is to take only model1, y=0 is to take only model2, with y=0.5 and x=0.5 reference lines on the canvas.
 
 <img width="1164" height="844" alt="image" src="https://github.com/user-attachments/assets/63b95a61-6b40-45b1-8a70-96e2b5f52632" />
 
 ---
+## Load Lora (Curve)
 
+<sub>v1.9.5 added </sub>
+
+Detailed description: [Chinese](subMd/Element_LoadLoraCurve_zh.md) | [English](subMd/Element_LoadLoraCurve_en.md)
+
+Load LoRA and adjust the weight multiplier for each block using a depth curve: y=1.0 for full weight, y=0 for not loading LoRA for that layer, actual strength per layer = `strength_model × y`. Compatible model families and Model Merge (Curve) are the same (Krea2, MOSS Image, Qwen Image, MiniMax H3, Auraflow, LTXV, SDXL, WAN 2.1); non-block layers can connect to the corresponding Extras node to set the multiplier (1.0 = full weight), and maintain full weight when not connected. The default flat line 1.0 is equivalent to standard Load LoRA. The node interface is similar to Model Merge (Curve). 
+
+---
 <a id="frame-calculator"></a>
 ## Frame Calculator
 
-<sub>v1.2.2 Added, v1.5.9 Optimized</sub>
+<sub>v1.2.2 added, v1.5.9 optimized </sub>
 
-Frame count calculation node, providing minimax H3, ltx2, wan presets, and customizable via div_by and offset.
+Frame rate calculation node, provides minimax H3, ltx2, wan legal presets, can be customized by div_by and offset.
 
 <img width="1154" height="655" alt="image" src="https://github.com/user-attachments/assets/9a99acc7-96b3-43e8-a3c7-1b4fd2ab93f4" />
 
@@ -330,7 +338,7 @@ Frame count calculation node, providing minimax H3, ltx2, wan presets, and custo
 <a id="imagesize-div"></a>
 ## ImageSize Div
 
-<sub>v1.2.3 Added</sub>
+<sub>v1.2.3 added</sub>
 
 Size alignment calculation.
 
@@ -341,15 +349,15 @@ Size alignment calculation.
 <a id="Element_Prompt_Presets"></a>
 ## Element_Prompt_Presets
 
-<sub>v1.7.9 Added · v1.8.4 Enhanced</sub>
+<sub>v1.7.9 added · v1.8.4 enhanced </sub>
 
 Detailed description: [Chinese](subMd/Element_prompt_presets_zh.md) | [English](subMd/Element_prompt_presets_en.md)</sub>
 
-- Prompt management node: Select prompts by "Category → Entry," edit, create, delete directly on the node, and export JSON backup, supporting import of json, xlsx, csv format files.
-- Supports multi-select entries in the popup: prompt_text outputs a single paragraph of text separated by links, prompt_list outputs a list of entry texts; selection status is saved with the workflow, and entries can be deleted directly in the popup / category.
-- Entries can be marked as tags or Natural language: The entry option displays a solid dot after the tag entry name (only displayed, not entered into output); check tags when creating, or use "Modify tags" to mark; multi-select popup can filter by the two categories.
-- Two output types: whole paragraph / single line; when single_line is enabled, it extracts one line from the entire text based on the seed, combined with fixed / incremental / decremental / random four seed modes, which can automatically rotate different sentences with the queue. Exception: When all selected entries are natural language (no tags), prompt_text changes to output the complete entry selected by the seed (prompt_list remains unchanged).
-- Preset storage location: ComfyUI\user\element_easy\promptPresets\prompts.json.
+- Prompt management node: Select prompts by "Category → Entry", directly edit, create, delete on the node, and can export JSON backup, supports importing json, xlsx, csv format files.
+- Supports multi-select entries in the popup: prompt_text outputs a single paragraph of text separated by link, prompt_list outputs a list of entry texts; selection status is saved with the workflow, and entries can be directly deleted / categories in the popup.
+- Entries can be marked as tags or Natural language: entry option displays a solid dot after tags entry name (only displayed, not entered); check tags when creating, or use "Modify tags" to mark; multi-select popup can filter by both categories.
+- Whole paragraph / single line output; when single_line is enabled, it extracts one line from the whole text based on seed, combined with fixed / incremental / decremental / random four seed modes, can automatically rotate different sentences with the queue. Exception: when all selected entries are natural language (no tags), prompt_text changes to output the complete entry selected by seed (prompt_list remains unchanged).
+- Preset storage location ComfyUI\user\element_easy\promptPresets\prompts.json.
 
 <img width="1687" height="575" alt="image" src="https://github.com/user-attachments/assets/473d16e5-006f-43ad-96e5-14b566cb9a96" />
 
@@ -358,12 +366,12 @@ Detailed description: [Chinese](subMd/Element_prompt_presets_zh.md) | [English](
 <a id="Element_random_value_remap"></a>
 ## Element_random_value_remap
 
-<sub>v1.8.5 Added</sub>
+<sub>v1.8.5 added</sub>
 
-Stably maps input values (most commonly seed) to [min, max] range, outputting float and int two ports.
+Stably maps the input value (most commonly seed) to [min, max] range, outputs float and int two ports.
 
-- value input port is optional, accepting both int and float, for example, directly connected to Seed node; when no input is connected, it also randomly outputs between min and max each time execution; min and max are floating-point parameters, which can be negative;
-- The same input value always gets the same result; different seeds are scattered within the range, combined with the fixed / incremental / decremental / random modes of seed, the queue can change;
+- value input port is optional, accepts int and float, for example, directly connected to Seed node; when not connected, it also randomly outputs between min and max each time execution; min and max are floating-point parameters, can be negative;
+- The same input value always gets the same result; different seeds are scattered within the range, combined with seed's fixed / incremental / decremental / random modes, can change with the queue;
 
 <img width="1481" height="409" alt="image" src="https://github.com/user-attachments/assets/7bc360e3-daee-4a3b-911d-17d00fba14e1" />
 
@@ -373,16 +381,16 @@ Stably maps input values (most commonly seed) to [min, max] range, outputting fl
 
 <sub>v0.0.6（Random Chars Append）</sub>
 
-Appends invalid special characters to the input text (characters and counts can be customized).
+Appends invalid special characters to the input text (characters and count can be customized).
 
 ---
 
 <a id="text_line_break"></a>
 ## text_line_break
 
-<sub>v0.0.6, v1.5.9 Optimized</sub>
+<sub>v0.0.6, v1.5.9 optimized</sub>
 
-Breaks the input text into lines based on character count, supporting punctuation avoidance at the beginning and end, punctuation squeezing, and hanging. The final effect depends on the output carrier.
+Breaks the input text into lines based on character count, supports punctuation avoidance at the beginning and end, punctuation squeezing, and hanging. The final effect depends on the output carrier.
 
 <img width="1693" height="981" alt="image" src="https://github.com/user-attachments/assets/62b3f66a-6cec-4d10-904a-5a33a102ba92" />
 
@@ -391,18 +399,15 @@ Breaks the input text into lines based on character count, supporting punctuatio
 <a id="audio-fps-convert"></a>
 ## Audio FPS convert
 
-<sub>v1.9.1 Added</sub>
+<sub>v1.9.1 added</sub>
 
-Overall audio speed change based on video frame rate ratio, solving the issue of audio and video being out of sync after fixed frame rate reprocessing of video. For example 25fps's 47-second video is split into 24fps, with unchanged frame count and duration becoming 49 seconds, requiring audio to be extended synchronously.
+Overall changes the speed of audio according to the video frame rate ratio, solving the problem of audio and video being out of sync after being reprocessed at a fixed frame rate. For example 25fps's 47-second video is split into 24fps, with the same number of frames but the duration becoming 49 seconds, the audio needs to be extended to sync.
 
 <img width="1739" height="783" alt="image" src="https://github.com/user-attachments/assets/f88ded39-a75b-4fbe-8d4a-f0ceb89c80fd" />  
 
 - `source_fps`: Current audio frame rate, connected to the frame rate of the original video loading node;
 - `fps`: Target frame rate;
-- `keep_pitch`: Keep pitch = Speed change does not alter pitch (phase vocoder); Tape = Tape-style speed change, pitch changes with the ratio, no resampling artifacts.
-
----
-
+- `keep_pitch`: Keep pitch = speed change does not alter pitch (phase vocoder); Tape = tape-style speed change, pitch changes with the ratio, no resampling artifacts.
 ## Installation
 
 ### Manager Installation
@@ -418,17 +423,17 @@ Enter `./ComfyUI/custom_nodes` directory and run:
     pip install -r requirements.txt
 ### Optional Dependency: ffmpeg
 
-The **video export (with audio)** feature of the node requires the system to have ffmpeg installed. Windows users download from [ffmpeg](https://www.gyan.dev/ffmpeg/builds/), extract, and add the bin directory to PATH.
+The **video export (with audio)** feature of the node requires the system to have ffmpeg installed. Windows users should download from [ffmpeg](https://www.gyan.dev/ffmpeg/builds/), extract it, and add the bin directory to PATH.
 
-All other features work normally when ffmpeg is not installed, only video export becomes a silent video.
+All other features work normally without ffmpeg installed, but video export will be silent videos.
 
 ---
 
-⚠️ The model files of the smart_merge node have been permanently removed from the Git history of this repository (git pull / reinstalling the plugin will not restore them), and are now downloaded from HuggingFace.
+⚠️ The model files for the smart_merge node have been permanently removed from this repository's Git history (git pull / reinstalling the plugin will not restore them), and are now downloaded from HuggingFace.
 
-📦 [Model files](https://huggingface.co/cglearned/Smart_merge_images/tree/main)
+📦 [Model Files](https://huggingface.co/cglearned/Smart_merge_images/tree/main)
 
-✅ When the smart_merge node runs for the first time, if the model is detected as missing, it will be automatically downloaded to:
+✅ When running the smart_merge node for the first time, if the model is detected as missing, it will be automatically downloaded to:
     ComfyUI/models/elementEasy/checkpoints/
 
 📥 For manual download (when unable to access HuggingFace), please download the following 3 files to the above directory:
@@ -436,11 +441,14 @@ All other features work normally when ffmpeg is not installed, only video export
     - disk_lightglue_v0-1_arxiv-pth
     - loftr_outdoor.ckpt
 
-⚠️ Note: disk_lightglue_v0-1_arxiv-pth does not have the .pth suffix, this is the naming convention of kornia, not file corruption, please do not rename manually.
+⚠️ Note: disk_lightglue_v0-1_arxiv-pth does not have the .pth suffix, this is the naming convention for kornia, not file corruption, please do not rename it manually.
+
+---
+
 ## About Sponsorship
 
 [![ko-fi](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/supElement)
 
 **⚠️ Note:**  
 Whether you choose to sponsor or not, it will have no impact on the features or user experience provided by my plugin. All content will remain free and open-source.  
-**Please only consider sponsoring if you genuinely find these tools helpful to you, or if you have gained benefits from using them.**
+**Please only consider sponsoring if you genuinely find these tools helpful, or if you have gained benefits from using them.**

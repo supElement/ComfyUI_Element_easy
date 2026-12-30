@@ -61,7 +61,10 @@ def _make_extras_node(model_type, spec):
         RETURN_NAMES = ("extras",)
         FUNCTION = "build"
         CATEGORY = "Element_easy/model"
-        DESCRIPTION = f"{spec['label']} 的非 block 层比例（1.0 = 只取 model1）。"
+        DESCRIPTION = (
+            f"{spec['label']} 的非 block 层权重（0~1）。"
+            "Model Merge (Curve) 中 1.0 = 只取 model1；Load Lora (Curve) 中 1.0 = 满权重。"
+        )
 
         def build(self, **values):
             return ({
